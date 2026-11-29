@@ -31,20 +31,31 @@ async function act(a,v){switch(a){
  case"session":return doSession()}
  draw()}
 
-function resetForm(){const p=me.p;S.f={tel:p.tel||"",sem:p.sem||"",x:p.x||"",exp:p.exp||"",aut:!!p.aviso};S.err={};S.expMsg=null;S.docMsg=null;S.file=null}
+function resetForm(){const p=me.p;S.f={tel:p.tel||"",sem:p.sem||"",x:p.x||"",exp:p.exp||"",aut:!!p.aviso,correo:p.correo||""};S.err={};S.expMsg=null;S.docMsg=null;S.file=null}
 async function doLogin(){const c=(S.f.lc||"").trim(),nip=(S.f.ln||"").trim();
  S.err={};if(!/^\d{8}$/.test(c))S.err.lc="Escribe tu número de control (8 dígitos).";if(!nip)S.err.ln="Escribe tu NIP.";
  if(Object.keys(S.err).length)return draw();
  const r=await call("login",{c,nip},"Verificando");if(!r.ok){S.err={[r.field||"ln"]:r.msg||"No se pudo entrar."};return draw()}
  me={c,nip,p:r.perfil,mis:r.mis};resetForm();S.view=S.after==="catalog"?"catalog":S.after==="mine"?"mine":"form";draw()}
-async function doRecover(){const c=(S.f.rc||"").trim(),tel=(S.f.rt||"").trim();S.err={};
- if(!/^\d{8}$/.test(c))S.err.rc="Escribe tu número de control (8 dígitos).";if(!phoneOk(tel))S.err.rt="Escribe tu teléfono a 10 dígitos.";
+async function doRecover(){const c=(S.f.rc||"").trim(),correo=(S.f.re||"").trim();S.err={};
+ if(!/^\d{8}$/.test(c))S.err.rc="Escribe tu número de control (8 dígitos).";if(!emailOk(correo))S.err.re="Escribe el correo que registraste en la escuela.";
  if(Object.keys(S.err).length)return draw();
- const r=await call("nip",{c,tel},"Buscando");if(!r.ok){S.err={[r.field||"rt"]:r.msg};return draw()}
- S.nipMsg=r.nip;draw()}
+ const r=await call("nip",{c,correo},"Enviando");if(!r.ok){S.err={[r.field||"re"]:r.msg};return draw()}
+ S.nipMsg=r.msg;draw()}
+// readFile: valida el archivo. Los PDF van tal cual (máx. 2 MB); las fotos se reducen en el navegador (el celular las toma de varios MB).
 function readFile(f){S.file=null;S.docMsg=null;if(!f)return;
- if(f.size>2*1024*1024){S.docMsg={ok:false,msg:"El archivo pesa más de 2 MB."};return draw()}
- const fr=new FileReader();fr.onload=()=>{S.file={name:f.name,mime:f.type||(/\.pdf$/i.test(f.name)?"application/pdf":"image/jpeg"),b64:String(fr.result).split(",")[1]};S.docMsg={ok:true,msg:"Archivo listo: "+f.name+". Presiona «Leer y comprobar documento»."};draw()};fr.readAsDataURL(f)}
+ const fail=m=>{S.docMsg={ok:false,msg:m};draw()};
+ const fin=(name,mime,url)=>{S.file={name,mime,b64:url.split(",")[1]};S.docMsg={ok:true,msg:`Archivo listo: ${name} (${Math.round(url.length*0.75/1024)} KB). Presiona «Leer y comprobar documento».`};draw()};
+ const pdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name),img=/^image\/(jpeg|png)$/.test(f.type)||/\.(jpe?g|png)$/i.test(f.name);
+ if(!pdf&&!img)return fail("Formato no permitido. Sube un PDF, JPG o PNG.");
+ if(pdf&&f.size>2*1024*1024)return fail(`El PDF pesa ${(f.size/1048576).toFixed(1)} MB y el máximo es 2 MB. Tómale una foto al documento o reduce el PDF.`);
+ const fr=new FileReader();fr.onerror=()=>fail("No se pudo leer el archivo. Intenta con otro.");
+ if(pdf){fr.onload=()=>fin(f.name,"application/pdf",String(fr.result));return fr.readAsDataURL(f)}
+ fr.onload=()=>{const im=new Image();im.onerror=()=>fail("No se pudo abrir la imagen. Intenta con otra foto.");
+  im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+   const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
+   fin(f.name.replace(/\.\w+$/,"")+".jpg","image/jpeg",cv.toDataURL("image/jpeg",0.82))};im.src=String(fr.result)};
+ fr.readAsDataURL(f)}
 async function doDoc(){
  if(!S.file){S.docMsg={ok:false,msg:"Primero elige un archivo."};return draw()}
  if(!S.f.aut){S.err.aut="Acepta el aviso de privacidad para subir tu documento.";return draw()}
@@ -59,19 +70,20 @@ async function doVerify(){const exp=(S.f.exp||"").trim();
  draw()}
 async function doSend(){const f=S.f,p=me.p;S.err={};
  if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";
+ if(!emailOk(f.correo))S.err.correo="Escribe un correo electrónico válido.";
  if(!p.sem&&!f.sem)S.err.sem="Elige tu semestre.";if(!p.x&&!f.x)S.err.x="Elige una opción.";if((f.exp||"").trim()&&!f.aut)S.err.aut="Acepta el aviso de privacidad para vincular tu expediente.";
  if(Object.keys(S.err).length)return draw();
- const r=await call("inscribir",{c:me.c,nip:me.nip,t:S.pick,tel:f.tel,sem:f.sem,x:f.x,exp:(f.exp||"").trim(),aut:!!f.aut},"Guardando");
- if(r.field==="exp"||r.field==="aut"){S.err[r.field]=r.msg;return draw()}
+ const r=await call("inscribir",{c:me.c,nip:me.nip,t:S.pick,tel:f.tel,correo:(f.correo||"").trim(),sem:f.sem,x:f.x,exp:(f.exp||"").trim(),aut:!!f.aut},"Guardando");
+ if(["exp","aut","correo"].includes(r.field)){S.err[r.field]=r.msg;return draw()}
  if(!r.ok){toast(r.msg||"No se pudo guardar");S.view="catalog";await load();return draw()}
  me.p=r.perfil;me.mis=r.mis;S.done={t:S.pick,fecha:r.fecha};S.view="done";toast("Inscripción registrada");draw();load()}
 async function doChange(){const t=+$("[data-f=chg]").value;
  const r=await call("cambiar",{c:me.c,nip:me.nip,t0:S.done.t,t},"Guardando");
  if(!r.ok){toast(r.msg||"No se pudo cambiar");await load();return draw()}
  me.mis=r.mis;S.done={t,fecha:r.fecha};toast("Cambio registrado");draw();load()}
-async function doContact(){const f=S.f;S.err={};if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";if((f.exp||"").trim()&&!f.aut)S.err.aut="Acepta el aviso de privacidad para vincular tu expediente.";if(Object.keys(S.err).length)return draw();
- const r=await call("contacto",{c:me.c,nip:me.nip,tel:f.tel,exp:(f.exp||"").trim(),aut:!!f.aut},"Guardando");
- if(r.field==="exp"||r.field==="aut"){S.err[r.field]=r.msg;return draw()}
+async function doContact(){const f=S.f;S.err={};if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";if(!emailOk(f.correo))S.err.correo="Escribe un correo electrónico válido.";if((f.exp||"").trim()&&!f.aut)S.err.aut="Acepta el aviso de privacidad para vincular tu expediente.";if(Object.keys(S.err).length)return draw();
+ const r=await call("contacto",{c:me.c,nip:me.nip,tel:f.tel,correo:(f.correo||"").trim(),exp:(f.exp||"").trim(),aut:!!f.aut},"Guardando");
+ if(["exp","aut","correo"].includes(r.field)){S.err[r.field]=r.msg;return draw()}
  if(!r.ok)return toast(r.msg||"No se pudo guardar");
  me.p=r.perfil;resetForm();toast("Datos guardados");draw()}
 async function doCert(t){const r=await call("constancia",{c:me.c,nip:me.nip,t},"Generando constancia");

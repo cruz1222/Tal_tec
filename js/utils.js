@@ -6,6 +6,7 @@ const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const shop=id=>W.find(w=>w.id===id)||{n:"(taller)",h:"",t:""};
 const card=h=>`<div class="card">${h}</div>`;
 const pct=(a,b)=>Math.min(100,a/b*100);
+const emailOk=e=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e||"").trim());
 const phoneOk=t=>/^\d{10}$/.test(t||"");
 function status(w){switch(true){case w.ins>=w.c:return["lleno","Lleno"];case w.ins<w.m:return["espera","En espera: pocos inscritos"];default:return["abierto","Abierto"]}}
 function medLine(e){if(!e.med)return"—";const m=e.med;if(m.cond===undefined)return esc(m.folio);
