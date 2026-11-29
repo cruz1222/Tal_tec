@@ -195,7 +195,12 @@ function generarNips() {
 // Se genera con el menú TalTec o con el botón del panel de jefatura, y se puede cambiar desde la página.
 const COL_CODIGO = 10;                       // columna J
 const ENCABEZADO_CODIGO = 'Código de verificación';
-function codigoValido_(v) { return /^\d{4}$/.test(String(v == null ? '' : v).trim()); }
+// codigoTxt_: normaliza lo que hay en la celda; si Sheets convirtió "0123" en el número 123, le regresa el cero.
+function codigoTxt_(v) {
+  const t = String(v == null ? '' : v).trim();
+  return /^\d{1,4}$/.test(t) ? t.padStart(4, '0') : t;
+}
+function codigoValido_(v) { return /^\d{4}$/.test(codigoTxt_(v)); }
 function codigoNuevo_() { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
 
 // crearColumnas: crea las pestañas que falten (configurar) y deja Alumnos con sus 10 columnas, formato texto y validación.
@@ -223,7 +228,7 @@ function generarCodigosFaltantes_() {
   const v = sh.getRange(2, 1, n, COL_CODIGO).getValues();
   let k = 0;
   const cods = v.map(r => {
-    const actual = String(r[COL_CODIGO - 1] == null ? '' : r[COL_CODIGO - 1]).trim();
+    const actual = codigoTxt_(r[COL_CODIGO - 1]);
     if (String(r[0]).trim() !== '' && !codigoValido_(actual)) { k++; return [codigoNuevo_()]; }
     return [actual];
   });
@@ -253,7 +258,7 @@ function codigo_(d) {
   if (i < 0) return { ok: false, msg: 'El número de control ' + c + ' no está registrado.' };
   const celda = sh.getRange(i + 2, COL_CODIGO);
   if (d.op === 'ver') {
-    const act = String(celda.getValue()).trim();
+    const act = codigoTxt_(celda.getValue());
     return codigoValido_(act) ? { ok: true, codigo: act, msg: 'Código del control ' + c + ': ' + act }
                               : { ok: true, codigo: '', msg: 'El control ' + c + ' todavía no tiene código. Usa «Guardar código» vacío para generarle uno.' };
   }
@@ -433,10 +438,11 @@ function alumno_(c, nip) {
   return { err: 'El NIP es incorrecto. Si lo olvidaste, usa "Recuperar NIP" o acude a ' + OFICINA_NIP + '.', field: 'ln' };
 }
 
-// recuperarNip_: acción "nip". El NIP NO se genera: se PRESENTA el que ya está en la hoja Alumnos.
-// Para comprobar que es el alumno se pide su CÓDIGO DE VERIFICACIÓN de 4 dígitos (columna J de Alumnos).
-// El error es siempre el mismo (no revela qué controles existen). Tope: 5 intentos por control por hora y un tope global.
-// Con solo 10,000 combinaciones, ese tope de intentos es lo que protege el código. Queda registro en Bitacora.
+// recuperarNip_: acción "nip". Comprueba control + CÓDIGO DE VERIFICACIÓN de 4 dígitos (columna J de Alumnos) y,
+// si coinciden, devuelve el NIP para mostrarlo en la página. Si el alumno aún no tenía NIP, se le genera y se guarda.
+// El error hacia el alumno es siempre el mismo (no revela qué controles existen); el motivo real queda en Bitacora
+// cuando es un problema de configuración (control no registrado o sin código). Tope: 5 intentos por control por hora y
+// un tope global. Con solo 10,000 combinaciones, ese tope de intentos es lo que protege el código.
 function recuperarNip_(d) {
   const c = String(d.c || '').trim(), codigo = String(d.codigo || '').trim();
   if (!/^\d{8}$/.test(c)) return { ok: false, msg: 'El número de control debe tener exactamente 8 dígitos.', field: 'rc' };
@@ -446,14 +452,24 @@ function recuperarNip_(d) {
   if (global >= 60 || intentos >= 5) return { ok: false, msg: BLOQ, field: 'rp' };
   cache.put('rnG', String(global + 1), 600);
   cache.put('rn' + c, String(intentos + 1), 3600);
+  const generico = { ok: false, msg: 'El número de control o el código no coinciden con los registrados. Si no lo tienes, acude a ' + OFICINA_NIP + '.', field: 'rp' };
   const sh = hoja_('Alumnos');
   const n = sh.getLastRow() - 1;
   const v = n >= 1 ? sh.getRange(2, 1, n, 10).getValues() : [];
-  const fila = v.find(r => String(r[0]).trim() === c);
-  const nip = fila ? String(fila[5]).trim() : '';
-  const real = fila ? String(fila[COL_CODIGO - 1]).trim() : '';
-  if (!nip || !codigoValido_(real) || real !== codigo) {
-    return { ok: false, msg: 'El número de control o el código no coinciden con los registrados. Si no lo tienes, acude a ' + OFICINA_NIP + '.', field: 'rp' };
+  const i = v.findIndex(r => String(r[0]).trim() === c);
+  if (i < 0) { anexar_('Bitacora', ['Fecha', 'Área', 'Acción'], [ahora_(), 'Recuperación de NIP', 'Control no registrado en Alumnos: ' + c]); return generico; }
+  const real = codigoTxt_(v[i][COL_CODIGO - 1]);
+  if (!codigoValido_(real)) { anexar_('Bitacora', ['Fecha', 'Área', 'Acción'], [ahora_(), 'Recuperación de NIP', 'El control ' + c + ' no tiene código de 4 dígitos (ejecuta Generar códigos de verificación)']); return generico; }
+  if (real !== codigo) return generico;
+  let nip = String(v[i][5]).trim();
+  if (!nip) { // aún no tenía NIP: se genera ahora y se guarda en la hoja
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const celda = sh.getRange(i + 2, 6);
+      nip = String(celda.getValue()).trim();
+      if (!nip) { nip = String(100000 + Math.floor(Math.random() * 900000)); celda.setNumberFormat('@').setValue(nip); }
+    } finally { lock.releaseLock(); }
   }
   cache.remove('rn' + c);
   anexar_('Bitacora', ['Fecha', 'Área', 'Acción'], [ahora_(), 'Recuperación de NIP', 'NIP mostrado al control ' + c]);
