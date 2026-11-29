@@ -105,4 +105,4 @@ function doctorBody(s){
  ${L.slice(0,30).map(r=>card(`<b>${esc(r.n)}</b> <span class="tag">Folio ${esc(r.folio)}</span><dl>${MED_FIELDS.map(([t,k])=>`<dt>${t}</dt><dd>${esc(r[k]||"—")}</dd>`).join("")}</dl>`)).join("")}`}
 
 /* ===== 7. DIBUJO ===== */
-const draw=()=>{$("#role").value=S.role;$("#app").innerHTML=(S.role==="alumno"?student:staffView)();$("#ver").textContent="Página "+PAGE_VERSION+" · Servidor: "+(S.serverVer||(S.fail?"sin respuesta":"…"))};
+const draw=()=>{$("#role").value=S.role;$("#app").innerHTML=(S.role==="alumno"?student:staffView)();$("#ver").textContent="Página "+PAGE_VERSION+" · Servidor: "+(S.serverVer||(S.fail?"sin respuesta":"…"))+" · API …"+API.split("/s/")[1].split("/")[0].slice(-6)};
