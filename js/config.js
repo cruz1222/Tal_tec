@@ -1,5 +1,8 @@
 /* config.js — Configuración y estado: dirección de la API, listas fijas y estado de la página. */
 
+// PAGE_VERSION: versión de la página (se muestra al pie junto con la del servidor para comprobar que ambos están actualizados).
+const PAGE_VERSION="v3";
+
 /* ===== 1. CONFIGURACIÓN ===== API: dirección del Apps Script (la hoja es la base de datos). */
 const API="https://script.google.com/macros/s/AKfycbzp7liFXjfR9GnI9jo6oMw4Cxyddw6KtEdG2konR6wDM96UiLivx2tu5Uj7JT59b7IsVQ/exec";
 const SLOTS={"":"Mostrar todos los talleres","LM":"Lun y Mié por la tarde","MJ":"Mar y Jue por la tarde","V":"Viernes por la tarde","AM":"Mañanas"};
@@ -16,4 +19,4 @@ let W=[];       // talleres
 let me=null;    // alumno con sesión: {c, nip, p: perfil, mis: inscripciones}
 const staff={}; // sesión de cada rol de personal: {clave, t, data}
 const S={role:"alumno",view:"catalog",type:"Todos",slot:"",q:"",sq:"",wf:"",open:true,goal:50,school:"",
- pick:null,after:"catalog",err:{},f:{hrs:"1"},att:{},done:null,cert:null,codeMsg:null,nipMsg:"",ready:false,fail:false,wait:false};
+ pick:null,after:"catalog",err:{},f:{hrs:"1"},att:{},done:null,cert:null,nipMsg:"",recC:"",tech:"",codeMsg:null,serverVer:"",ready:false,fail:false,wait:false};

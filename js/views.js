@@ -26,14 +26,15 @@ function catalog(){
 const back='<button class="btn sec" data-a="back">← Talleres</button>';
 function login(){return `${back}<h2 style="margin-top:12px">Entrar como alumno</h2>${card(`<p class="mut">Usa tu número de control y tu NIP.</p>${fld("lc","Número de control","text","8 dígitos","username")}${fld("ln","NIP","password","","current-password")}<p class="row"><button class="btn" data-enter data-a="login">Entrar</button><button class="btn sec" data-a="gorecover">Recuperar NIP</button></p>`)}`}
 
-function recover(){return `<button class="btn sec" data-a="gologin">← Volver a entrar</button><h2 style="margin-top:12px">Recuperar NIP</h2>${card(S.nipMsg
- ?`<div class="note"><div>✔ Verificación correcta. Tu NIP es:</div><div style="font-size:36px;font-weight:700;letter-spacing:6px;margin:8px 0">${esc(S.nipMsg)}</div><div class="mut">Anótalo y no lo compartas.</div></div><button class="btn" data-a="usenip">Entrar con este NIP</button>`
- :`<p class="mut">Escribe tu número de control y tu <b>código de verificación de 4 dígitos</b> (te lo da Extraescolares). Si coinciden, se te muestra tu NIP.</p>${fld("rc","Número de control","text","8 dígitos","username")}<label>Código de verificación<input data-f="rp" type="text" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off" value="${esc(S.f.rp||"")}"></label>${S.err.rp?`<div class="err">${esc(S.err.rp)}</div>`:""}<p><button class="btn" data-enter data-a="recover">Mostrar mi NIP</button></p>`)}`}
+function recover(){const tech=S.tech?`<details style="margin-top:12px"><summary class="mut">Detalle técnico</summary><pre>${esc(S.tech)}</pre></details>`:"";
+ return `<button class="btn sec" data-a="gologin">← Volver a entrar</button><h2 style="margin-top:12px">Recuperar NIP</h2>${card(S.nipMsg
+ ?`<div class="note">Tu NIP es:<div class="nip">${esc(S.nipMsg)}</div>Anótalo y no lo compartas.</div><button class="btn" data-a="usenip">Entrar con este NIP</button>`
+ :`<p class="mut">Escribe tu número de control y el <b>código de verificación de 4 dígitos</b> que te dio la institución. Si coinciden, se te muestra tu NIP.</p>${fld("rc","Número de control","text","8 dígitos","username")}${fld("rp","Código de verificación (4 dígitos)","text","4 dígitos","off")}<p><button class="btn" data-enter data-a="recover">Mostrar mi NIP</button></p>`)}${tech}`}
 
-// expBlock: el expediente médico se vincula SOLO por número de control (lo registra Servicios Médicos); el alumno no escribe nada.
 const expBlock=()=>`<h3>Expediente médico</h3>
- ${me.p.exp?`<div class="note">✔ Tu expediente médico <b>${esc(me.p.exp)}</b> ya está vinculado a tu número de control. No necesitas hacer nada.</div>`:`<div class="note bad">Servicios Médicos todavía no tiene un expediente registrado a tu número de control. Puedes inscribirte igual; cuando lo registren se vinculará solo.</div>`}
- <details class="note"><summary><b>Aviso de privacidad</b></summary><p>${AVISO}</p></details>`;
+ <details class="note"><summary><b>¿Qué es el expediente médico?</b></summary><p>Es el registro de tu salud que abre Servicios Médicos de la escuela (enfermedades, alergias, medicamentos) para que te cuiden si te sientes mal durante un taller. Lo registra Servicios Médicos con tu número de control: no tienes que escribir nada aquí.</p></details>
+ <details class="note"><summary><b>Aviso de privacidad</b></summary><p>${AVISO}</p></details>
+ ${me.p.exp?`<div class="note">✔ Ya tienes expediente médico registrado.</div>`:`<div class="note bad">Todavía no tienes expediente médico registrado. Servicios Médicos lo abre con tu número de control; cuando lo registren aparecerá aquí.</div>`}`;
 
 function enroll(){const w=shop(S.pick),p=me.p,other=me.mis.some(m=>m.t!==S.pick);
  return `${back}<h2 style="margin-top:12px">Inscripción: ${esc(w.n)}</h2><p class="mut">${esc(w.t)} · ${esc(w.h)}</p>
@@ -73,11 +74,14 @@ function staffView(){const cfg=STAFF[S.role],s=staff[S.role];
 function adminBody(s){
  const L=s.data.filter(e=>(!S.wf||e.t==S.wf)&&e.c.includes(S.sq));
  return `${card(`<div class="row between"><span>Inscripciones y cambios: <b>${S.open?"abiertos":"cerrados"}</b></span><button class="btn${S.open?"":" sec"}" data-a="period">${S.open?"Cerrar periodo":"Reabrir periodo"}</button></div>`)}
+ <h3>Códigos de verificación</h3>${card(`<p class="mut">Con su número de control y este código de 4 dígitos, el alumno puede recuperar su NIP.</p>
+ <p><button class="btn sec" data-a="genCodes">Generar los que faltan</button></p>
+ ${fld("cc","Número de control del alumno","text","8 dígitos")}
+ <p><button class="btn sec" data-a="seeCode">Ver código</button></p>
+ ${fld("cn","Código nuevo (4 dígitos)","text","4 dígitos")}
+ <p><button class="btn" data-a="setCode">Cambiar código</button></p>
+ ${S.codeMsg?`<div class="note${S.codeMsg.ok?"":" bad"}">${esc(S.codeMsg.msg)}</div>`:""}`)}
  <h3>Talleres</h3>${card(`<div class="tw"><table><tr><th>Taller</th><th>Inscritos</th><th>Cupo</th><th>Estado</th></tr>${W.map(w=>{const[k,tx]=status(w);return `<tr><td>${esc(w.n)}</td><td>${w.ins}</td><td>${w.c}</td><td><span class="tag ${k}">${tx}</span></td></tr>`}).join("")}</table></div>`)}
- <h3>Códigos de verificación (recuperar NIP)</h3>${card(`<p class="mut">Cada alumno usa un código de 4 dígitos para recuperar su NIP. Genera los que falten o consulta y cambia el de un alumno.</p>
- <p><button class="btn" data-a="gencodes">Generar códigos faltantes</button></p>
- ${fld("cc","Número de control","text","8 dígitos","off")}${fld("cv","Código (4 dígitos; vacío = generar uno al azar)","text","","off")}
- <p class="row"><button class="btn sec" data-a="codeget">Ver código</button><button class="btn" data-a="codeset">Guardar código</button></p>${S.codeMsg?`<div class="note${S.codeMsg.ok?"":" bad"}">${esc(S.codeMsg.msg)}</div>`:""}`)}
  <h3>Alumnos inscritos</h3>${card(`<div class="grid"><label>Taller<select data-s="wf"><option value="">Todos</option>${W.map(w=>`<option value="${w.id}"${S.wf==w.id?" selected":""}>${esc(w.n)}</option>`).join("")}</select></label>
  <label>Número de control<input data-live="sq" value="${esc(S.sq)}" placeholder="Busca por número"></label></div>
  <p class="mut">${L.length} alumnos (se muestran 40) <button class="btn sec" data-a="copy">Copiar lista</button></p>
@@ -101,4 +105,4 @@ function doctorBody(s){
  ${L.slice(0,30).map(r=>card(`<b>${esc(r.n)}</b> <span class="tag">Folio ${esc(r.folio)}</span><dl>${MED_FIELDS.map(([t,k])=>`<dt>${t}</dt><dd>${esc(r[k]||"—")}</dd>`).join("")}</dl>`)).join("")}`}
 
 /* ===== 7. DIBUJO ===== */
-const draw=()=>{$("#role").value=S.role;$("#app").innerHTML=(S.role==="alumno"?student:staffView)()};
+const draw=()=>{$("#role").value=S.role;$("#app").innerHTML=(S.role==="alumno"?student:staffView)();$("#ver").textContent="Página "+PAGE_VERSION+" · Servidor: "+(S.serverVer||(S.fail?"sin respuesta":"…"))};
