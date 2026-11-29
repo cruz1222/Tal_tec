@@ -7,7 +7,6 @@ document.addEventListener("input",e=>{const el=e.target,d=el.dataset;
  if(d.f){S.f[d.f]=el.value;if(d.f==="exp")S.expMsg=null}
  if(d.live){S[d.live]=el.value;const at=el.selectionStart;draw();const n=document.querySelector(`[data-live="${d.live}"]`);n.focus();n.setSelectionRange(at,at)}});
 document.addEventListener("change",e=>{const el=e.target,d=el.dataset;
- if(d.file){readFile(el.files[0]);return}
  if(d.chk){S.f[d.chk]=el.checked;return}
  if(d.att){S.att[d.att]=el.checked;return}
  if(d.f){S.f[d.f]=el.value;return}

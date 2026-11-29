@@ -27,24 +27,22 @@ const back='<button class="btn sec" data-a="back">← Talleres</button>';
 function login(){return `${back}<h2 style="margin-top:12px">Entrar como alumno</h2>${card(`<p class="mut">Usa tu número de control y tu NIP.</p>${fld("lc","Número de control","text","8 dígitos","username")}${fld("ln","NIP","password","","current-password")}<p class="row"><button class="btn" data-enter data-a="login">Entrar</button><button class="btn sec" data-a="gorecover">Recuperar NIP</button></p>`)}`}
 
 function recover(){return `<button class="btn sec" data-a="gologin">← Volver a entrar</button><h2 style="margin-top:12px">Recuperar NIP</h2>${card(S.nipMsg
- ?`<div class="note">${esc(S.nipMsg)}</div><button class="btn" data-a="gologin">Ir a entrar</button>`
- :`<p class="mut">Escribe tu número de control y el correo que tienes registrado en la escuela. Tu NIP no se muestra aquí: se envía a ese correo.</p>${fld("rc","Número de control","text","8 dígitos","username")}${fld("re","Correo registrado","email","tucorreo@ejemplo.com","email")}<p><button class="btn" data-enter data-a="recover">Enviar mi NIP por correo</button></p>`)}`}
+ ?`<div class="note">Tu NIP es <b style="font-size:22px">${esc(S.nipMsg)}</b>. Anótalo y no lo compartas.</div><button class="btn" data-a="gologin">Ir a entrar</button>`
+ :`<p class="mut">Escribe tu número de control y tu <b>código de verificación de 4 dígitos</b> (te lo da Extraescolares). Si coinciden, se te muestra tu NIP.</p>${fld("rc","Número de control","text","8 dígitos","username")}<label>Código de verificación<input data-f="rp" type="text" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off" value="${esc(S.f.rp||"")}"></label>${S.err.rp?`<div class="err">${esc(S.err.rp)}</div>`:""}<p><button class="btn" data-enter data-a="recover">Mostrar mi NIP</button></p>`)}`}
 
 const expBlock=()=>`<h3>Expediente médico (opcional)</h3>
  <details class="note"><summary><b>¿Qué es el expediente médico?</b></summary><p>Es el registro de tu salud que abre Servicios Médicos de la escuela (enfermedades, alergias, medicamentos) para que te cuiden si te sientes mal durante un taller. Si todavía no tienes uno, déjalo en blanco: puedes agregarlo después.</p></details>
  <details class="note"><summary><b>Aviso de privacidad</b></summary><p>${AVISO}</p></details>
  <label><input type="checkbox" data-chk="aut"${S.f.aut?" checked":""}> Acepto el aviso de privacidad</label>${S.err.aut?`<div class="err">${esc(S.err.aut)}</div>`:""}
- ${fld("exp","Número de expediente (el folio que te dieron en Servicios Médicos)","text","Ej.: EXP-0001","off")}
- <p><button class="btn sec" data-a="verify">Comprobar mi número de expediente</button></p>${S.expMsg?`<div class="note${S.expMsg.ok?"":" bad"}">${esc(S.expMsg.msg)}</div>`:""}
- ${S.file?`<p class="row"><span>📄 <b>${esc(S.file.name)}</b></span><button class="btn sec" data-a="rmfile">Quitar archivo</button></p>`:`<label>O sube una foto o PDF de tu expediente (PDF hasta 2 MB; las fotos se reducen solas)<input type="file" data-file accept="application/pdf,image/jpeg,image/png"></label>`}
- <p><button class="btn sec" data-a="doc">Leer y comprobar documento</button></p>${S.docMsg?`<div class="note${S.docMsg.ok?"":" bad"}">${esc(S.docMsg.msg)}</div>`:""}`;
+ ${fld("exp","Número de expediente (el folio que te dieron en Servicios Médicos o enfermería)","text","Ej.: EXP-0001","off")}
+ <p><button class="btn sec" data-a="verify">Comprobar mi número de expediente</button></p>${S.expMsg?`<div class="note${S.expMsg.ok?"":" bad"}">${esc(S.expMsg.msg)}</div>`:""}`;
 
 function enroll(){const w=shop(S.pick),p=me.p,other=me.mis.some(m=>m.t!==S.pick);
  return `${back}<h2 style="margin-top:12px">Inscripción: ${esc(w.n)}</h2><p class="mut">${esc(w.t)} · ${esc(w.h)}</p>
  ${card(`<b>${esc(p.n)}</b> · ${esc(me.c)}
  ${p.sem?"":`<label>Semestre<select data-f="sem"><option value="">Elige uno</option>${[1,2,3,4,5,6,7,8,9].map(n=>`<option${S.f.sem==n?" selected":""}>${n}</option>`).join("")}</select></label>${S.err.sem?`<div class="err">${S.err.sem}</div>`:""}`}
  ${p.x?"":`<label>Sexo<select data-f="x"><option value="">Elige uno</option><option value="M"${S.f.x==="M"?" selected":""}>Mujer</option><option value="H"${S.f.x==="H"?" selected":""}>Hombre</option></select></label>${S.err.x?`<div class="err">${S.err.x}</div>`:""}`}
- ${fld("tel","Teléfono (para el grupo de WhatsApp)","tel","10 dígitos","tel")}${fld("correo","Correo electrónico (para enviarte tu NIP si lo olvidas)","email","tucorreo@ejemplo.com","email")}${expBlock()}
+ ${fld("tel","Teléfono (para el grupo de WhatsApp)","tel","10 dígitos","tel")}${expBlock()}
  ${other?'<div class="note bad">Ya estás inscrito en otro taller. Solo recibirás un crédito.</div>':""}
  <p><button class="btn" data-a="send">Confirmar inscripción</button></p>`)}`}
 
@@ -60,7 +58,7 @@ function mine(){
  const list=me.mis.map(m=>{const w=shop(m.t),ok=m.h>=S.goal;
   return card(`<b>${esc(w.n)}</b><br>${esc(w.h)}<br><span class="mut">Horas: ${m.h} de ${S.goal}</span><div class="bar"><i style="width:${pct(m.h,S.goal)}%"></i></div>${ok?`<span class="tag">Cumples las ${S.goal} horas</span> <button class="btn" data-a="cert" data-v="${m.t}">Descargar constancia</button>`:""}`)}).join("");
  return `${back}<h2 style="margin-top:12px">Mi inscripción</h2><p class="mut">${esc(me.p.n)} · ${esc(me.c)}</p>${list||'<div class="note bad">Todavía no tienes inscripciones.</div>'}
- ${card(`<h3 style="margin-top:0">Mis datos de contacto y expediente</h3>${fld("tel","Teléfono","tel","10 dígitos","tel")}${fld("correo","Correo electrónico (para enviarte tu NIP si lo olvidas)","email","tucorreo@ejemplo.com","email")}${expBlock()}<p><button class="btn" data-a="saveContact">Guardar</button></p>`)}`}
+ ${card(`<h3 style="margin-top:0">Mis datos de contacto y expediente</h3>${fld("tel","Teléfono","tel","10 dígitos","tel")}${expBlock()}<p><button class="btn" data-a="saveContact">Guardar</button></p>`)}`}
 
 function certificate(){const d=S.cert;
  return `<div class="row noprint"><button class="btn sec" data-a="mine">← Mi inscripción</button><button class="btn" data-a="print">Imprimir / guardar PDF</button></div>
@@ -78,6 +76,10 @@ function adminBody(s){
  const L=s.data.filter(e=>(!S.wf||e.t==S.wf)&&e.c.includes(S.sq));
  return `${card(`<div class="row between"><span>Inscripciones y cambios: <b>${S.open?"abiertos":"cerrados"}</b></span><button class="btn${S.open?"":" sec"}" data-a="period">${S.open?"Cerrar periodo":"Reabrir periodo"}</button></div>`)}
  <h3>Talleres</h3>${card(`<div class="tw"><table><tr><th>Taller</th><th>Inscritos</th><th>Cupo</th><th>Estado</th></tr>${W.map(w=>{const[k,tx]=status(w);return `<tr><td>${esc(w.n)}</td><td>${w.ins}</td><td>${w.c}</td><td><span class="tag ${k}">${tx}</span></td></tr>`}).join("")}</table></div>`)}
+ <h3>Códigos de verificación (recuperar NIP)</h3>${card(`<p class="mut">Cada alumno usa un código de 4 dígitos para recuperar su NIP. Genera los que falten o consulta y cambia el de un alumno.</p>
+ <p><button class="btn" data-a="gencodes">Generar códigos faltantes</button></p>
+ ${fld("cc","Número de control","text","8 dígitos","off")}${fld("cv","Código (4 dígitos; vacío = generar uno al azar)","text","","off")}
+ <p class="row"><button class="btn sec" data-a="codeget">Ver código</button><button class="btn" data-a="codeset">Guardar código</button></p>${S.codeMsg?`<div class="note${S.codeMsg.ok?"":" bad"}">${esc(S.codeMsg.msg)}</div>`:""}`)}
  <h3>Alumnos inscritos</h3>${card(`<div class="grid"><label>Taller<select data-s="wf"><option value="">Todos</option>${W.map(w=>`<option value="${w.id}"${S.wf==w.id?" selected":""}>${esc(w.n)}</option>`).join("")}</select></label>
  <label>Número de control<input data-live="sq" value="${esc(S.sq)}" placeholder="Busca por número"></label></div>
  <p class="mut">${L.length} alumnos (se muestran 40) <button class="btn sec" data-a="copy">Copiar lista</button></p>
@@ -89,7 +91,7 @@ function coachBody(s){const h=+S.f.hrs;
  ${card(`<b>Horas de esta sesión</b><div class="row" style="margin-top:6px">${[1,2,3].map(n=>`<button class="chip" data-a="hours" data-v="${n}" aria-pressed="${h===n}">${n} h</button>`).join("")}<input data-f="hrs" type="number" min="0.25" max="12" step="0.25" value="${esc(S.f.hrs)}" style="width:110px" aria-label="Horas"></div>`)}
  <div class="row"><button class="btn sec" data-a="all">Marcar a todos</button><button class="btn" data-a="session">Registrar sesión</button></div>`}
 
-const MED_FIELDS=[["Control","c"],["Semestre","sem"],["Sexo","x"],["Teléfono","tel"],["Taller(es)","talleres"],["Sangre","sangre"],["Condiciones","cond"],["Alergias","alergias"],["Medicamentos","meds"],["Contacto de emergencia","contacto"],["Observaciones","obs"],["Documento subido","doc"]];
+const MED_FIELDS=[["Control","c"],["Semestre","sem"],["Sexo","x"],["Teléfono","tel"],["Taller(es)","talleres"],["Sangre","sangre"],["Condiciones","cond"],["Alergias","alergias"],["Medicamentos","meds"],["Contacto de emergencia","contacto"],["Observaciones","obs"]];
 function doctorBody(s){
  const q=S.sq.trim().toLowerCase(),L=s.data.filter(r=>[r.folio,r.c,r.n].join(" ").toLowerCase().includes(q)),exact=q&&s.data.find(r=>r.folio.toLowerCase()===q);
  let msg;switch(true){
