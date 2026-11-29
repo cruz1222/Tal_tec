@@ -444,7 +444,7 @@ function alumno_(c, nip) {
 // cuando es un problema de configuración (control no registrado o sin código). Tope: 5 intentos por control por hora y
 // un tope global. Con solo 10,000 combinaciones, ese tope de intentos es lo que protege el código.
 function recuperarNip_(d) {
-  const c = String(d.c || '').trim(), codigo = String(d.codigo || '').trim();
+  const c = String(d.c || '').trim(), codigo = String(d.codigo || d.pago || '').trim(); // d.pago: por si el navegador aún tiene la página vieja en caché
   if (!/^\d{8}$/.test(c)) return { ok: false, msg: 'El número de control debe tener exactamente 8 dígitos.', field: 'rc' };
   if (!/^\d{4}$/.test(codigo)) return { ok: false, msg: 'Escribe tu código de verificación de 4 dígitos.', field: 'rp' };
   const cache = CacheService.getScriptCache();

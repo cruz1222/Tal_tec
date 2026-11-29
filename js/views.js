@@ -27,7 +27,7 @@ const back='<button class="btn sec" data-a="back">← Talleres</button>';
 function login(){return `${back}<h2 style="margin-top:12px">Entrar como alumno</h2>${card(`<p class="mut">Usa tu número de control y tu NIP.</p>${fld("lc","Número de control","text","8 dígitos","username")}${fld("ln","NIP","password","","current-password")}<p class="row"><button class="btn" data-enter data-a="login">Entrar</button><button class="btn sec" data-a="gorecover">Recuperar NIP</button></p>`)}`}
 
 function recover(){return `<button class="btn sec" data-a="gologin">← Volver a entrar</button><h2 style="margin-top:12px">Recuperar NIP</h2>${card(S.nipMsg
- ?`<div class="note">Tu NIP es <b style="font-size:22px">${esc(S.nipMsg)}</b>. Anótalo y no lo compartas.</div><button class="btn" data-a="gologin">Ir a entrar</button>`
+ ?`<div class="note"><div>✔ Verificación correcta. Tu NIP es:</div><div style="font-size:36px;font-weight:700;letter-spacing:6px;margin:8px 0">${esc(S.nipMsg)}</div><div class="mut">Anótalo y no lo compartas.</div></div><button class="btn" data-a="usenip">Entrar con este NIP</button>`
  :`<p class="mut">Escribe tu número de control y tu <b>código de verificación de 4 dígitos</b> (te lo da Extraescolares). Si coinciden, se te muestra tu NIP.</p>${fld("rc","Número de control","text","8 dígitos","username")}<label>Código de verificación<input data-f="rp" type="text" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off" value="${esc(S.f.rp||"")}"></label>${S.err.rp?`<div class="err">${esc(S.err.rp)}</div>`:""}<p><button class="btn" data-enter data-a="recover">Mostrar mi NIP</button></p>`)}`}
 
 // expBlock: el expediente médico se vincula SOLO por número de control (lo registra Servicios Médicos); el alumno no escribe nada.

@@ -12,6 +12,7 @@ async function act(a,v){switch(a){
   {const r=await call("login",{c:me.c,nip:me.nip},"Cargando");if(r.ok){me.p=r.perfil;me.mis=r.mis}resetForm();S.view="mine"}break;
  case"gorecover":Object.assign(S,{view:"recover",err:{},f:{},nipMsg:""});break;
  case"recover":return doRecover();
+ case"usenip":Object.assign(S,{view:"login",err:{},f:{lc:S.f.rc||"",ln:S.nipMsg||""},nipMsg:""});break;
  case"login":return doLogin();
  case"send":return doSend();
  case"change":return doChange();
@@ -41,7 +42,8 @@ async function doRecover(){const c=(S.f.rc||"").trim(),codigo=(S.f.rp||"").trim(
  if(!/^\d{8}$/.test(c))S.err.rc="Escribe tu número de control (8 dígitos).";if(!/^\d{4}$/.test(codigo))S.err.rp="Escribe tu código de verificación de 4 dígitos.";
  if(Object.keys(S.err).length)return draw();
  const r=await call("nip",{c,codigo},"Verificando");if(!r.ok){S.err={[r.field||"rp"]:r.msg};return draw()}
- S.nipMsg=r.nip;draw()}
+ if(!r.nip){S.err={rp:"El servidor no devolvió el NIP. Crea una Nueva versión de la implementación de Apps Script con el Code.gs actualizado."};return draw()}
+ S.nipMsg=String(r.nip);draw()}
 async function doSend(){const f=S.f,p=me.p;S.err={};
  if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";
  if(!p.sem&&!f.sem)S.err.sem="Elige tu semestre.";if(!p.x&&!f.x)S.err.x="Elige una opción.";
