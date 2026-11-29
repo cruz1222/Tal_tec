@@ -16,4 +16,4 @@ let W=[];       // talleres
 let me=null;    // alumno con sesión: {c, nip, p: perfil, mis: inscripciones}
 const staff={}; // sesión de cada rol de personal: {clave, t, data}
 const S={role:"alumno",view:"catalog",type:"Todos",slot:"",q:"",sq:"",wf:"",open:true,goal:50,school:"",
- pick:null,after:"catalog",err:{},f:{hrs:"1"},att:{},done:null,cert:null,expMsg:null,codeMsg:null,nipMsg:"",ready:false,fail:false,wait:false};
+ pick:null,after:"catalog",err:{},f:{hrs:"1"},att:{},done:null,cert:null,codeMsg:null,nipMsg:"",ready:false,fail:false,wait:false};

@@ -9,8 +9,6 @@
 // OFICINA_NIP: oficina a la que el alumno acude si no puede recuperar su NIP solo. ► CÁMBIALA por la tuya ◄
 const OFICINA_NIP = 'Servicios Escolares';
 
-// ERR_AVISO: se exige aceptar el aviso de privacidad antes de vincular un expediente.
-const ERR_AVISO = 'Para vincular tu expediente debes aceptar el aviso de privacidad.';
 
 // SEXO: texto que se muestra en el expediente según el código guardado en la hoja.
 const SEXO = { M: 'Mujer', H: 'Hombre' };
@@ -311,8 +309,7 @@ function servidor(a, d) {
       case 'login':      return login_(d);
       case 'inscribir':  return inscribir_(d);
       case 'cambiar':    return cambiar_(d);
-      case 'contacto':   return guardarContacto_(d); // teléfono + expediente
-      case 'verexp':     return verificarExp_(d);    // verifica el folio del expediente
+      case 'contacto':   return guardarContacto_(d); // teléfono
       case 'constancia': return constancia_(d);
       case 'jefa':       return jefa_(d);
       case 'periodo':    return periodo_(d);
@@ -473,14 +470,12 @@ function expPorControl_() {
   return m;
 }
 
-// expValido_: valida el folio que escribe el alumno.
-// Sin folio => {exp:null} (es opcional). Con folio => debe existir Y ser del mismo control (nadie usa el de otro).
-function expValido_(folio, control) {
-  folio = String(folio || '').trim().toUpperCase();
-  if (!folio) return { exp: null };
-  const e = expedientes_().find(x => x.folio.toUpperCase() === folio && x.c === String(control).trim());
-  if (!e) return { err: 'No existe un expediente con ese número a tu nombre. Revisa el folio (ej. EXP-0001) o pídelo en Servicios Médicos.', field: 'exp' };
-  return { exp: e };
+// folioDe_: el expediente se vincula SOLO, por número de control: si Servicios Médicos / enfermería registró un
+// expediente con ese control en la pestaña Expedientes, ese es el del alumno. El alumno ya no escribe nada.
+function folioDe_(control) {
+  const c = String(control == null ? '' : control).trim();
+  const e = c ? expedientes_().find(x => x.c === c) : null;
+  return e ? e.folio : '';
 }
 
 // Privacidad: cada rol recibe SOLO lo que necesita (el filtrado se hace aquí, en el servidor, no en la pantalla).
@@ -495,33 +490,22 @@ function medParaJefatura_(map, control) {
   return e ? { folio: e.folio } : null;
 }
 
-// verificarExp_: acción "verexp". El alumno (con control + NIP) comprueba su folio antes de inscribirse.
-function verificarExp_(d) {
-  const a = alumno_(d.c, d.nip);
-  if (a.err) return { ok: false, msg: a.err, field: a.field };
-  const v = expValido_(d.exp, d.c);
-  if (v.err) return { ok: false, msg: v.err };
-  if (!v.exp) return { ok: false, msg: 'Escribe tu número de expediente (ej. EXP-0001).' };
-  return { ok: true, exp: { folio: v.exp.folio, n: v.exp.n } };
-}
-
 /* ============ [M6] Perfil ============ */
 
 // perfil_: datos del alumno que ve la página. sem=semestre, x=sexo, tel=teléfono.
 function perfil_(r) {
   return { c: String(r[0]), n: String(r[1]), sem: r[2] === '' ? '' : Number(r[2]), x: String(r[3] || ''),
-           tel: String(r[4] || ''), exp: String(r[6] || ''), aviso: String(r[8] || '') !== '' };
+           tel: String(r[4] || ''), exp: folioDe_(r[0]) };
 }
 // mis_: inscripciones de un alumno: [{t: id del taller, h: horas}].
 function mis_(c) {
   return inscV_().filter(r => String(r[0]).trim() === c).map(r => ({ t: Number(r[5]), h: Number(r[6]) || 0 }));
 }
-// guardaPerfil_: escribe semestre, sexo, teléfono, folio de expediente y fecha en la fila del alumno.
+// guardaPerfil_: escribe semestre, sexo, teléfono, el folio de expediente (que se busca solo por control) y la fecha.
 function guardaPerfil_(fila, o) {
   const sh = hoja_('Alumnos');
   sh.getRange(fila, 3, 1, 3).setValues([[o.sem, o.x, o.tel]]);
-  sh.getRange(fila, 7, 1, 2).setValues([[o.exp, new Date()]]);
-  if (o.aviso && String(sh.getRange(fila, 9).getValue()) === '') sh.getRange(fila, 9).setValue(new Date()); // fecha en que aceptó el aviso
+  sh.getRange(fila, 7, 1, 2).setValues([[folioDe_(sh.getRange(fila, 1).getValue()), new Date()]]);
   return perfil_(sh.getRange(fila, 1, 1, 10).getValues()[0]);
 }
 // fechaLarga_: "24 de noviembre de 2026".
@@ -552,9 +536,6 @@ function inscribir_(d) {
   if (!(sem >= 1 && sem <= 9)) return { ok: false, msg: 'Elige tu semestre (del 1 al 9).' };
   const x = String(p[3] || d.x || '');
   if (x !== 'H' && x !== 'M') return { ok: false, msg: 'Elige tu sexo: Mujer u Hombre.' };
-  const ev = expValido_(d.exp, c); // expediente opcional, pero si lo escribe debe ser suyo
-  if (ev.err) return { ok: false, msg: ev.err, field: 'exp' };
-  if (ev.exp && !d.aut && String(p[8] || '') === '') return { ok: false, msg: ERR_AVISO, field: 'aut' };
 
   const T = talleres_().find(t => t.id === Number(d.t));
   if (!T) return { ok: false, msg: 'El taller elegido ya no existe. Regresa a la lista de talleres y actualiza la página.' };
@@ -564,7 +545,7 @@ function inscribir_(d) {
 
   const sh = hoja_('Inscripciones');
   sh.getRange(sh.getLastRow() + 1, 1, 1, 7).setValues([[c, String(p[1]), sem, x, tel, T.id, 0]]);
-  const perfil = guardaPerfil_(a.fila, { sem: sem, x: x, tel: tel, exp: ev.exp ? ev.exp.folio : String(p[6] || ''), aviso: !!d.aut });
+  const perfil = guardaPerfil_(a.fila, { sem: sem, x: x, tel: tel });
   return { ok: true, fecha: fechaLarga_(), perfil: perfil, mis: mis_(c) };
 }
 
@@ -590,11 +571,8 @@ function guardarContacto_(d) {
   if (a.err) return { ok: false, msg: a.err, field: a.field };
   const tel = String(d.tel || '');
   if (!/^\d{10}$/.test(tel)) return { ok: false, msg: 'El teléfono debe tener exactamente 10 dígitos, sin espacios ni guiones.' };
-  const ev = expValido_(d.exp, d.c);
-  if (ev.err) return { ok: false, msg: ev.err, field: 'exp' };
   const p = a.r;
-  if (ev.exp && !d.aut && String(p[8] || '') === '') return { ok: false, msg: ERR_AVISO, field: 'aut' };
-  const perfil = guardaPerfil_(a.fila, { sem: p[2], x: p[3], tel: tel, exp: ev.exp ? ev.exp.folio : '', aviso: !!d.aut });
+  const perfil = guardaPerfil_(a.fila, { sem: p[2], x: p[3], tel: tel });
   return { ok: true, perfil: perfil };
 }
 

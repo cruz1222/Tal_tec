@@ -13,7 +13,6 @@ async function act(a,v){switch(a){
  case"gorecover":Object.assign(S,{view:"recover",err:{},f:{},nipMsg:""});break;
  case"recover":return doRecover();
  case"login":return doLogin();
- case"verify":return doVerify();
  case"send":return doSend();
  case"change":return doChange();
  case"saveContact":return doContact();
@@ -32,7 +31,7 @@ async function act(a,v){switch(a){
  case"session":return doSession()}
  draw()}
 
-function resetForm(){const p=me.p;S.f={tel:p.tel||"",sem:p.sem||"",x:p.x||"",exp:p.exp||"",aut:!!p.aviso};S.err={};S.expMsg=null}
+function resetForm(){const p=me.p;S.f={tel:p.tel||"",sem:p.sem||"",x:p.x||""};S.err={}}
 async function doLogin(){const c=(S.f.lc||"").trim(),nip=(S.f.ln||"").trim();
  S.err={};if(!/^\d{8}$/.test(c))S.err.lc="Escribe tu número de control (8 dígitos).";if(!nip)S.err.ln="Escribe tu NIP.";
  if(Object.keys(S.err).length)return draw();
@@ -43,25 +42,19 @@ async function doRecover(){const c=(S.f.rc||"").trim(),codigo=(S.f.rp||"").trim(
  if(Object.keys(S.err).length)return draw();
  const r=await call("nip",{c,codigo},"Verificando");if(!r.ok){S.err={[r.field||"rp"]:r.msg};return draw()}
  S.nipMsg=r.nip;draw()}
-async function doVerify(){const exp=(S.f.exp||"").trim();
- if(!exp)S.expMsg={ok:false,msg:"Escribe tu número de expediente."};
- else{const r=await call("verexp",{c:me.c,nip:me.nip,exp},"Verificando");S.expMsg=r.ok?{ok:true,msg:`✔ Expediente ${r.exp.folio} verificado: ${r.exp.n}.`}:{ok:false,msg:r.msg}}
- draw()}
 async function doSend(){const f=S.f,p=me.p;S.err={};
  if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";
- if(!p.sem&&!f.sem)S.err.sem="Elige tu semestre.";if(!p.x&&!f.x)S.err.x="Elige una opción.";if((f.exp||"").trim()&&!f.aut)S.err.aut="Acepta el aviso de privacidad para vincular tu expediente.";
+ if(!p.sem&&!f.sem)S.err.sem="Elige tu semestre.";if(!p.x&&!f.x)S.err.x="Elige una opción.";
  if(Object.keys(S.err).length)return draw();
- const r=await call("inscribir",{c:me.c,nip:me.nip,t:S.pick,tel:f.tel,sem:f.sem,x:f.x,exp:(f.exp||"").trim(),aut:!!f.aut},"Guardando");
- if(["exp","aut"].includes(r.field)){S.err[r.field]=r.msg;return draw()}
+ const r=await call("inscribir",{c:me.c,nip:me.nip,t:S.pick,tel:f.tel,sem:f.sem,x:f.x},"Guardando");
  if(!r.ok){toast(r.msg||"No se pudo guardar");S.view="catalog";await load();return draw()}
  me.p=r.perfil;me.mis=r.mis;S.done={t:S.pick,fecha:r.fecha};S.view="done";toast("Inscripción registrada");draw();load()}
 async function doChange(){const t=+$("[data-f=chg]").value;
  const r=await call("cambiar",{c:me.c,nip:me.nip,t0:S.done.t,t},"Guardando");
  if(!r.ok){toast(r.msg||"No se pudo cambiar");await load();return draw()}
  me.mis=r.mis;S.done={t,fecha:r.fecha};toast("Cambio registrado");draw();load()}
-async function doContact(){const f=S.f;S.err={};if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";if((f.exp||"").trim()&&!f.aut)S.err.aut="Acepta el aviso de privacidad para vincular tu expediente.";if(Object.keys(S.err).length)return draw();
- const r=await call("contacto",{c:me.c,nip:me.nip,tel:f.tel,exp:(f.exp||"").trim(),aut:!!f.aut},"Guardando");
- if(["exp","aut"].includes(r.field)){S.err[r.field]=r.msg;return draw()}
+async function doContact(){const f=S.f;S.err={};if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";if(Object.keys(S.err).length)return draw();
+ const r=await call("contacto",{c:me.c,nip:me.nip,tel:f.tel},"Guardando");
  if(!r.ok)return toast(r.msg||"No se pudo guardar");
  me.p=r.perfil;resetForm();toast("Datos guardados");draw()}
 async function doCert(t){const r=await call("constancia",{c:me.c,nip:me.nip,t},"Generando constancia");

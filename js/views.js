@@ -30,12 +30,10 @@ function recover(){return `<button class="btn sec" data-a="gologin">← Volver a
  ?`<div class="note">Tu NIP es <b style="font-size:22px">${esc(S.nipMsg)}</b>. Anótalo y no lo compartas.</div><button class="btn" data-a="gologin">Ir a entrar</button>`
  :`<p class="mut">Escribe tu número de control y tu <b>código de verificación de 4 dígitos</b> (te lo da Extraescolares). Si coinciden, se te muestra tu NIP.</p>${fld("rc","Número de control","text","8 dígitos","username")}<label>Código de verificación<input data-f="rp" type="text" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off" value="${esc(S.f.rp||"")}"></label>${S.err.rp?`<div class="err">${esc(S.err.rp)}</div>`:""}<p><button class="btn" data-enter data-a="recover">Mostrar mi NIP</button></p>`)}`}
 
-const expBlock=()=>`<h3>Expediente médico (opcional)</h3>
- <details class="note"><summary><b>¿Qué es el expediente médico?</b></summary><p>Es el registro de tu salud que abre Servicios Médicos de la escuela (enfermedades, alergias, medicamentos) para que te cuiden si te sientes mal durante un taller. Si todavía no tienes uno, déjalo en blanco: puedes agregarlo después.</p></details>
- <details class="note"><summary><b>Aviso de privacidad</b></summary><p>${AVISO}</p></details>
- <label><input type="checkbox" data-chk="aut"${S.f.aut?" checked":""}> Acepto el aviso de privacidad</label>${S.err.aut?`<div class="err">${esc(S.err.aut)}</div>`:""}
- ${fld("exp","Número de expediente (el folio que te dieron en Servicios Médicos o enfermería)","text","Ej.: EXP-0001","off")}
- <p><button class="btn sec" data-a="verify">Comprobar mi número de expediente</button></p>${S.expMsg?`<div class="note${S.expMsg.ok?"":" bad"}">${esc(S.expMsg.msg)}</div>`:""}`;
+// expBlock: el expediente médico se vincula SOLO por número de control (lo registra Servicios Médicos); el alumno no escribe nada.
+const expBlock=()=>`<h3>Expediente médico</h3>
+ ${me.p.exp?`<div class="note">✔ Tu expediente médico <b>${esc(me.p.exp)}</b> ya está vinculado a tu número de control. No necesitas hacer nada.</div>`:`<div class="note bad">Servicios Médicos todavía no tiene un expediente registrado a tu número de control. Puedes inscribirte igual; cuando lo registren se vinculará solo.</div>`}
+ <details class="note"><summary><b>Aviso de privacidad</b></summary><p>${AVISO}</p></details>`;
 
 function enroll(){const w=shop(S.pick),p=me.p,other=me.mis.some(m=>m.t!==S.pick);
  return `${back}<h2 style="margin-top:12px">Inscripción: ${esc(w.n)}</h2><p class="mut">${esc(w.t)} · ${esc(w.h)}</p>

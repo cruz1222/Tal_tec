@@ -4,10 +4,9 @@
    · data-live buscador · data-att asistencia · data-enter botón de la tecla Enter */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&!S.wait)act(b.dataset.a,b.dataset.v)});
 document.addEventListener("input",e=>{const el=e.target,d=el.dataset;
- if(d.f){S.f[d.f]=el.value;if(d.f==="exp")S.expMsg=null}
+ if(d.f)S.f[d.f]=el.value;
  if(d.live){S[d.live]=el.value;const at=el.selectionStart;draw();const n=document.querySelector(`[data-live="${d.live}"]`);n.focus();n.setSelectionRange(at,at)}});
 document.addEventListener("change",e=>{const el=e.target,d=el.dataset;
- if(d.chk){S.f[d.chk]=el.checked;return}
  if(d.att){S.att[d.att]=el.checked;return}
  if(d.f){S.f[d.f]=el.value;return}
  if(d.s){if(d.s==="role")Object.assign(S,{role:el.value,view:"catalog",err:{},sq:"",wf:"",f:{hrs:"1"}});else S[d.s]=el.value;draw()}});
