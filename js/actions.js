@@ -12,21 +12,23 @@ async function act(a,v){switch(a){
   {const r=await call("login",{c:me.c,nip:me.nip},"Cargando");if(r.ok){me.p=r.perfil;me.mis=r.mis}resetForm();S.view="mine"}break;
  case"gorecover":Object.assign(S,{view:"recover",err:{},f:{},nipMsg:""});break;
  case"recover":return doRecover();
+ case"usenip":Object.assign(S,{view:"login",err:{},f:{lc:S.f.rc||"",ln:S.nipMsg||""},nipMsg:""});break;
  case"login":return doLogin();
- case"usenip":return useNip();
- case"genCodes":case"seeCode":case"setCode":return doCodes(a);
  case"send":return doSend();
  case"change":return doChange();
  case"saveContact":return doContact();
  case"cert":return doCert(+v);
  case"print":return print();
  case"slogin":return doStaffLogin();
- case"slogout":delete staff[S.role];Object.assign(S,{sq:"",wf:"",f:{hrs:"1"},att:{}});break;
+ case"slogout":delete staff[S.role];Object.assign(S,{sq:"",wf:"",f:{hrs:"1"},att:{},codeMsg:null});break;
  case"period":{const r=await call("periodo",{clave:staff.jefatura.clave,abierto:!S.open},"Guardando");if(!r.ok)return toast(r.msg||"No se pudo cambiar");await load();toast(S.open?"Periodo abierto":"Periodo cerrado")}break;
  case"copy":{const L=staff.jefatura.data.filter(e=>(!S.wf||e.t==S.wf)&&e.c.includes(S.sq));
   try{await navigator.clipboard.writeText(L.map(e=>[e.c,e.n,e.sem,e.x,e.tel,shop(e.t).n,e.h,e.med?e.med.folio:""].join("\t")).join("\n"));toast("Lista copiada")}catch(x){toast("No se pudo copiar")}return}
  case"hours":S.f.hrs=v;break;
  case"all":staff.entrenador.data.forEach(e=>S.att[e.c]=true);break;
+ case"gencodes":return doCodigos("generar");
+ case"codeget":return doCodigos("ver");
+ case"codeset":return doCodigos("poner");
  case"session":return doSession()}
  draw()}
 
@@ -36,26 +38,12 @@ async function doLogin(){const c=(S.f.lc||"").trim(),nip=(S.f.ln||"").trim();
  if(Object.keys(S.err).length)return draw();
  const r=await call("login",{c,nip},"Verificando");if(!r.ok){S.err={[r.field||"ln"]:r.msg||"No se pudo entrar."};return draw()}
  me={c,nip,p:r.perfil,mis:r.mis};resetForm();S.view=S.after==="catalog"?"catalog":S.after==="mine"?"mine":"form";draw()}
-async function doRecover(){const c=(S.f.rc||"").trim(),codigo=(S.f.rp||"").trim();S.err={};S.tech="";
- if(!/^\d{8}$/.test(c))S.err.rc="Escribe tu número de control (8 dígitos).";if(!/^\d{4}$/.test(codigo))S.err.rp="El código de verificación tiene 4 dígitos.";
+async function doRecover(){const c=(S.f.rc||"").trim(),codigo=(S.f.rp||"").trim();S.err={};
+ if(!/^\d{8}$/.test(c))S.err.rc="Escribe tu número de control (8 dígitos).";if(!/^\d{4}$/.test(codigo))S.err.rp="Escribe tu código de verificación de 4 dígitos.";
  if(Object.keys(S.err).length)return draw();
- const r=await call("nip",{c,codigo},"Verificando");
- S.tech=JSON.stringify(Object.assign({},r,r.nip?{nip:"(oculto)"}:{}),null,1);
- if(!r.ok){S.err={[r.field||"rp"]:r.msg};return draw()}
- S.nipMsg=r.nip;S.recC=c;draw()}
-// useNip: entra directo con el NIP que se acaba de mostrar
-async function useNip(){S.f={lc:S.recC,ln:S.nipMsg};S.nipMsg="";S.tech="";Object.assign(S,{after:"catalog",view:"login"});return doLogin()}
-// doCodes: jefatura genera los códigos que faltan, ve el código de un alumno o lo cambia
-async function doCodes(a){const op={genCodes:"generar",seeCode:"ver",setCode:"cambiar"}[a],c=(S.f.cc||"").trim(),nuevo=(S.f.cn||"").trim();
- if(op!=="generar"&&!/^\d{8}$/.test(c)){S.codeMsg={ok:false,msg:"Escribe el número de control (8 dígitos)."};return draw()}
- if(op==="cambiar"&&!/^\d{4}$/.test(nuevo)){S.codeMsg={ok:false,msg:"El código nuevo debe tener 4 dígitos."};return draw()}
- const r=await call("codigos",{clave:staff.jefatura.clave,op,c,codigo:nuevo},"Guardando");
- if(!r.ok)S.codeMsg={ok:false,msg:r.msg};
- else switch(op){
-  case"generar":S.codeMsg={ok:true,msg:`Códigos generados: ${r.generados}.`};break;
-  case"ver":S.codeMsg={ok:true,msg:r.codigo?`Código de ${r.nombre}: ${r.codigo}`:`${r.nombre} aún no tiene código. Usa «Generar los que faltan».`};break;
-  default:S.codeMsg={ok:true,msg:`Código de ${r.nombre} cambiado a ${r.codigo}.`}}
- draw()}
+ const r=await call("nip",{c,codigo},"Verificando");if(!r.ok){S.err={[r.field||"rp"]:r.msg};return draw()}
+ if(!r.nip){S.err={rp:"No se pudo obtener el NIP. Intenta de nuevo."};return draw()}
+ S.nipMsg=String(r.nip);draw()}
 async function doSend(){const f=S.f,p=me.p;S.err={};
  if(!phoneOk(f.tel))S.err.tel="Escribe tu teléfono a 10 dígitos.";
  if(!p.sem&&!f.sem)S.err.sem="Elige tu semestre.";if(!p.x&&!f.x)S.err.x="Elige una opción.";
@@ -82,3 +70,11 @@ async function doSession(){const s=staff.entrenador,h=Math.round(parseFloat(Stri
  const who=s.data.filter(e=>S.att[e.c]).map(e=>e.c);if(!who.length)return toast("Marca al menos un alumno.");
  const r=await call("sesion",{t:s.t,clave:s.clave,controles:who,horas:h},"Guardando");if(!r.ok)return toast(r.msg||"No se pudo guardar");
  S.att={};toast(`Sesión de ${h} h registrada para ${r.registrados} alumno(s).`+(r.omitidos.length?` Ya tenían sesión hoy: ${r.omitidos.length}.`:"")+(r.noInscritos.length?` No inscritos: ${r.noInscritos.length}.`:""));await pullStaff("entrenador");draw()}
+// doCodigos: jefatura genera los códigos de 4 dígitos que faltan, o consulta/cambia el de un alumno.
+async function doCodigos(op){const s=staff.jefatura;S.err={};const d={clave:s.clave,op};
+ if(op!=="generar"){const c=(S.f.cc||"").trim();if(!/^\d{8}$/.test(c)){S.err.cc="Escribe el número de control (8 dígitos).";return draw()}d.c=c;
+  if(op==="poner"){const k=(S.f.cv||"").trim();if(k&&!/^\d{4}$/.test(k)){S.err.cv="El código debe tener 4 dígitos (o déjalo vacío para generar uno al azar).";return draw()}d.codigo=k}}
+ const r=await call("codigo",d,"Guardando");
+ if(!r.ok){S.codeMsg={ok:false,msg:r.msg||"No se pudo completar."};return draw()}
+ if(r.codigo!==undefined)S.f.cv=r.codigo;
+ S.codeMsg={ok:true,msg:r.msg};draw()}
