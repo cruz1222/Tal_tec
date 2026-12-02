@@ -1,7 +1,7 @@
 /* config.js — Configuración y estado: dirección de la API, listas fijas y estado de la página. */
 
 /* ===== 1. CONFIGURACIÓN ===== API: dirección del Apps Script (la hoja es la base de datos). */
-const API="https://script.google.com/macros/s/AKfycbzp7liFXjfR9GnI9jo6oMw4Cxyddw6KtEdG2konR6wDM96UiLivx2tu5Uj7JT59b7IsVQ/exec";
+const API="https://script.google.com/macros/s/AKfycbzAuZGWqhzNfmppzElc2S7JIVaugxGaGVkTWZFI0NVisi3sIuNH6mgcTKQawiCucqJ3Ew/exec";
 const SLOTS={"":"Mostrar todos los talleres","LM":"Lun y Mié por la tarde","MJ":"Mar y Jue por la tarde","V":"Viernes por la tarde","AM":"Mañanas"};
 // AVISO: texto de privacidad (► reemplázalo por el aviso oficial de tu institución ◄)
 const AVISO="Tus datos del expediente médico se usan solo para cuidar tu salud durante los talleres y atender una emergencia. Los ve el personal de servicios médicos; tu entrenador ve únicamente tus condiciones, alergias y contacto de emergencia; la jefatura solo ve si tienes expediente. No se usan para calificar ni se publican.";
