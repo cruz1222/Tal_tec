@@ -53,7 +53,6 @@ const ALUMNOS_PRUEBA = [
 // onOpen: se ejecuta sola al abrir el Excel/Sheets y crea el menú "TalTec".
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('TalTec')
-    .addItem('Vincular expedientes por número de control', 'vincularExpedientes')
     .addItem('Crear / reparar columnas (Alumnos)', 'crearColumnas')
     .addItem('Generar códigos de verificación (4 dígitos)', 'generarCodigos')
     .addSeparator()
@@ -204,21 +203,6 @@ function codigoTxt_(v) {
 function codigoValido_(v) { return /^\d{4}$/.test(codigoTxt_(v)); }
 function codigoNuevo_() { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
 
-// vincularExpedientes: llena la columna G (Expediente) de Alumnos con el folio de Expedientes que tenga el mismo número de control.
-// La página ya lo hace sola al entrar un alumno; esto sirve para ver todos los vínculos en la hoja de una vez.
-function vincularExpedientes() {
-  const sh = hoja_('Alumnos');
-  const n = sh.getLastRow() - 1;
-  if (n < 1) return;
-  const folios = {};
-  expedientes_().forEach(e => { folios[e.c] = e.folio; });
-  const ctrl = sh.getRange(2, 1, n, 1).getValues();
-  const col = ctrl.map(r => [folios[String(r[0]).trim()] || '']);
-  sh.getRange(2, 7, n, 1).setNumberFormat('@').setValues(col);
-  const k = col.filter(r => r[0]).length;
-  SpreadsheetApp.getActive().toast(k + ' de ' + n + ' alumno(s) con expediente vinculado.', 'TalTec', 6);
-}
-
 // crearColumnas: crea las pestañas que falten (configurar) y deja Alumnos con sus 10 columnas, formato texto y validación.
 function crearColumnas() {
   configurar();
@@ -308,8 +292,6 @@ function doPost(e) {
 }
 
 // doGet: abrir la URL en el navegador devuelve el estado (sirve para probar que funciona).
-// VERSION: se muestra al abrir la dirección /exec en el navegador; sirve para comprobar que la implementación es la nueva.
-const VERSION = 'v3 · recuperar NIP con código de 4 dígitos';
 function doGet() {
   return salida_(servidor('estado', {}));
 }
@@ -323,7 +305,7 @@ function salida_(obj) {
 // (LockService) para que dos personas no escriban la hoja al mismo tiempo.
 function servidor(a, d) {
   d = d || {};
-  if (a === 'estado') return Object.assign({ version: VERSION }, estado_());
+  if (a === 'estado') return estado_();
   if (a === 'nip') return recuperarNip_(d);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -469,7 +451,7 @@ function recuperarNip_(d) {
   const global = Number(cache.get('rnG') || 0), intentos = Number(cache.get('rn' + c) || 0);
   if (global >= 60 || intentos >= 5) return { ok: false, msg: BLOQ, field: 'rp' };
   cache.put('rnG', String(global + 1), 600);
-  cache.put('rn' + c, String(intentos + 1), 600);
+  cache.put('rn' + c, String(intentos + 1), 3600);
   const generico = { ok: false, msg: 'El número de control o el código no coinciden con los registrados. Si no lo tienes, acude a ' + OFICINA_NIP + '.', field: 'rp' };
   const sh = hoja_('Alumnos');
   const n = sh.getLastRow() - 1;
@@ -835,29 +817,4 @@ function anexar_(nombre, encabezados, fila) {
     sh.setFrozenRows(1);
   }
   sh.getRange(sh.getLastRow() + 1, 1, 1, fila.length).setNumberFormat('@').setValues([fila.map(String)]);
-}
-
-/* ============ Diagnóstico (se ejecutan desde el editor de Apps Script: ▶ Ejecutar, y se ve en "Registro de ejecución") ============ */
-// diagnostico: dice cuántos alumnos están listos para recuperar su NIP y da un control + código de ejemplo para probar.
-function diagnostico() {
-  const sh = hoja_('Alumnos');
-  const n = sh.getLastRow() - 1;
-  if (n < 1) { Logger.log('La hoja Alumnos no tiene alumnos.'); return; }
-  const v = sh.getRange(2, 1, n, COL_CODIGO).getValues().filter(r => String(r[0]).trim() !== '');
-  const sinNip = v.filter(r => String(r[5]).trim() === '');
-  const sinCodigo = v.filter(r => !codigoValido_(r[COL_CODIGO - 1]));
-  Logger.log('Versión del código: ' + VERSION);
-  Logger.log('Alumnos: ' + v.length + ' · sin NIP: ' + sinNip.length + ' · sin código de 4 dígitos: ' + sinCodigo.length);
-  const ok = v.find(r => codigoValido_(r[COL_CODIGO - 1]));
-  if (ok) Logger.log('Para probar en la página → control ' + String(ok[0]).trim() + ' · código ' + codigoTxt_(ok[COL_CODIGO - 1]));
-  else Logger.log('Ningún alumno tiene código válido: ejecuta generarCodigos.');
-}
-// limpiarIntentos: borra los bloqueos por intentos fallidos de "Recuperar NIP" (5 por control, 60 en total cada 10 min).
-function limpiarIntentos() {
-  const sh = hoja_('Alumnos');
-  const n = sh.getLastRow() - 1;
-  const ids = n >= 1 ? sh.getRange(2, 1, n, 1).getValues().map(r => String(r[0]).trim()).filter(Boolean) : [];
-  const claves = ['rnG', 'fjefa'].concat(ids.map(c => 'rn' + c)).concat(ids.map(c => 'fal' + c));
-  for (let i = 0; i < claves.length; i += 100) CacheService.getScriptCache().removeAll(claves.slice(i, i + 100));
-  Logger.log('Intentos borrados para ' + ids.length + ' alumno(s).');
 }
