@@ -3,6 +3,8 @@
 /* ===== 8. ACCIONES (un solo switch) ===== */
 async function act(a,v){switch(a){
  case"retry":return load();
+ case"clear":Object.assign(S,{q:"",type:"Todos",slot:""});break;
+ case"shownip":S.showNip=!S.showNip;break;
  case"type":S.type=v;break;
  case"gologin":Object.assign(S,{after:"catalog",view:"login",err:{},f:{}});break;
  case"logout":me=null;Object.assign(S,{view:"catalog",pick:null,slot:"",f:{}});break;

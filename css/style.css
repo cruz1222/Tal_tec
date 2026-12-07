@@ -29,3 +29,12 @@ footer{max-width:980px;margin:0 auto;padding:8px 16px 24px;font-size:12px;color:
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px}
 .nip{font-size:34px;font-weight:700;letter-spacing:6px;margin:6px 0}
 @media print{header,footer,.noprint,.toast{display:none!important}body{background:#fff}.doc{margin:0}}
+
+/* v4: guía de pasos, botones tipo enlace, foco visible y áreas táctiles */
+.btn,.chip{min-height:44px}.chip{min-height:36px}
+.steps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 12px;padding:0;list-style:none;counter-reset:paso}
+.steps li{counter-increment:paso;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.steps li::before{content:counter(paso);display:inline-grid;place-items:center;width:22px;height:22px;margin-right:8px;border-radius:50%;background:var(--pri);color:var(--on);font-size:13px;font-weight:700}
+.linkbtn{font:inherit;background:none;border:0;padding:6px 0;min-height:36px;color:var(--pri);text-decoration:underline;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media print{.steps{display:none!important}}

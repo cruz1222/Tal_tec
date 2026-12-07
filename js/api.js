@@ -14,4 +14,4 @@ async function load(){
  if(!r.ok){S.fail=true;return S.ready||draw()}
  Object.assign(S,{fail:false,ready:true,open:r.abierto,goal:r.meta||50,school:r.inst||"",serverVer:r.version||"desconocida (actualiza Code.gs)"});W=r.talleres;
  await pullStaff(S.role);
- if(!["INPUT","SELECT"].includes(document.activeElement.tagName))draw()}
+ if(!["INPUT","SELECT"].includes(document.activeElement.tagName)&&!document.querySelector("details[open]"))draw()}
